@@ -3,9 +3,10 @@ import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "./db";
 import type { UserInfo } from "./types";
 
-const secret = new TextEncoder().encode(
-  process.env.AUTH_SECRET ?? "fable-leetcode-local-dev-secret-change-me",
-);
+const secret = new TextEncoder().encode(process.env.AUTH_SECRET?.trim() ?? "");
+if (secret.byteLength < 32) {
+  throw new Error("Provide a private AUTH_SECRET of at least 32 bytes.");
+}
 
 const COOKIE_NAME = "fable_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -38,7 +39,7 @@ export async function getSessionUser(): Promise<UserInfo | null> {
   const token = store.get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     const uid = typeof payload.uid === "number" ? payload.uid : null;
     if (uid === null) return null;
     const user = await prisma.user.findUnique({

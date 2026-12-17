@@ -1,70 +1,64 @@
-# FableCode
+# FableCode · A local coding practice desk
 
-A full-stack LeetCode-style coding practice app. Browse problems, write solutions in a Monaco editor (JavaScript or Python), run them against sample test cases, and submit for a full verdict — Accepted, Wrong Answer, Time Limit Exceeded, Runtime Error, or Compile Error.
+Write a solution in JavaScript or Python, run visible cases, then submit
+against the full suite. The same workspace lets you design a problem and
+check a reference solution against your own examples.
 
-## Stack
+For a first exercise, open **Two Sum**. The pair `[2, 7]` totals 9 in
+`[2, 7, 11, 15]`. The expected return value is `[0, 1]` because the caller
+needs indices. Try the duplicate case `[3, 3]` next. Both numbers
+have the same value, but the answer still needs two distinct positions.
+See [the original tests](src/data/problems/batch1.ts).
 
-- **Next.js 15** (App Router) + **TypeScript** + **Tailwind CSS** — frontend and API in one app
-- **SQLite + Prisma** — problems, test cases, users, submissions
-- **Monaco Editor** — the VS Code editor in the browser
-- **Judge** — user code runs in isolated child processes (`node` / `python3`) with per-test time limits; output is deep-compared against stored expected values (with order-insensitive and float-tolerant modes where a problem needs them)
+## Set up a private practice instance
 
-## Getting started
+Use Node.js 20+ and make `python3` available for the Python judge. From a
+fresh clone, create a local `.env` from [.env.example](.env.example).
+This command generates a unique signing key and refuses to overwrite an
+existing file.
 
-```bash
-npm install
-npx prisma db push      # create prisma/dev.db
-npx prisma db seed      # load the 15 problems + test cases
-npm run dev             # http://localhost:3000
+```sh
+node -e "const fs=require('node:fs'); const key=require('node:crypto').randomBytes(32).toString('hex'); fs.writeFileSync('.env',fs.readFileSync('.env.example','utf8').replace('AUTH_SECRET=', 'AUTH_SECRET='+key),{flag:'wx',mode:0o600})"
+npm ci
+npm run db:push
+npm run db:seed
+npm run dev -- --hostname 127.0.0.1
 ```
 
-Requires Node 20+ and `python3` on PATH (for judging Python submissions).
+Open [the problem list](http://127.0.0.1:3000/problems). If upgrading an
+older checkout, replace the shared development key with your own value
+before signing in again. Signing needs at least 32 bytes. Do not commit
+`.env`. [Seeding](prisma/seed.ts) replaces test cases for matching slugs
+in the selected database, so use a disposable local SQLite database.
 
-## Features
+## What the two buttons do
 
-### Problems
-- 15 classic seeded problems (Two Sum → 3Sum) with LeetCode-style markdown descriptions, worked examples, and constraints; all 157 test cases machine-verified against reference solutions
-- Problem list with title search, difficulty filter, topic tags, per-user solved/attempted indicators, and a "Solved X/Y" summary
-- Author attribution on user-created problems ("by username" in the list, "Created by username" on the problem page)
+| Action | Cases | Result |
+| --- | --- | --- |
+| Run | Visible samples | Feedback while editing |
+| Submit | Full suite | Verdict and submission history |
 
-### Workspace
-- Monaco editor (the VS Code editor) with JavaScript and Python support, separate per-language buffers and undo stacks, and code persistence to localStorage per problem+language
-- Resizable split layout: markdown description + submissions history on the left, editor + console on the right
-- Testcase viewer for sample cases; "Reset code" restores the starter stub
-- **Run** judges against the visible sample cases; **Submit** judges against all test cases and persists the result
-- Per-test results: input, expected, your output, captured stdout, error tracebacks, and runtime; hidden test cases stay hidden on submit except the first failing one (LeetCode-style)
-- Submission history per problem: verdict, language, pass count, runtime, timestamp, and the submitted code
+The [seed batches](src/data/problems/) cover 15 problems with 157 cases.
+The judge supports exact, unordered and floating-point comparisons.
+The first failing case can explain a wrong answer. Timeouts, runtime
+errors and compilation failures are separate verdicts. A passing solution
+establishes agreement with these cases only.
 
-### Judge
-- Executes untrusted solutions in isolated child process groups (`node` / `python3`) with a minimal environment, per-test time limits, and a hard process-group SIGKILL — runaway code and spawned subprocesses are reaped
-- Five verdicts: Accepted, Wrong Answer, Time Limit Exceeded, Runtime Error, Compile Error
-- Three comparison modes per problem: exact deep equality, unordered (arrays as multisets, e.g. 3Sum), and float tolerance (1e-6)
-- Identical comparison semantics implemented in both language harnesses; incremental NDJSON result streaming so a hang still reports completed tests; error messages scrubbed of server paths
+The Monaco editor keeps per-problem, per-language drafts in local storage.
+The submission panel records previous code, language, runtime and verdict.
+Browsing, running a sample and submitting are available without an account.
+Sign in to track progress or visit `/problems/new` to write a problem.
+Authoring requires 3 to 30 cases and a reference run. The [identifier
+rules](src/lib/identifiers.ts) are shared across both languages.
 
-### Problem authoring
-- **Create your own problems** at `/problems/new` (sign-in required): title, difficulty, tags, markdown description, starter code for both languages, 3–30 test cases with sample flags, and a reference solution
-- Quality gate: the server runs the reference solution against every test case with the real judge and only publishes on an Accepted verdict — every user-created problem is guaranteed solvable; failures come back as a per-case report in the form
-- Template generator fills starter stubs and a reference skeleton from the function name; function names are validated to be legal in **both** languages so a problem can never be unsolvable in one of them
-- Slugs derived from the title with automatic de-duplication; created problems are immediately solvable by everyone
+## Boundaries and checks
 
-### Accounts
-- Username/password auth: bcrypt-hashed passwords, httpOnly JWT session cookie, timing-equalized login (no username enumeration)
-- Anonymous use works too — runs and submissions work without an account; solved status and problem authoring require one
+Next.js serves the UI and [API routes](src/app/api/). Prisma maps the
+[SQLite schema](prisma/schema.prisma). Use `npm run typecheck` to check
+the TypeScript project separately from the judge.
 
-## Notes
-
-- The judge sandboxes by process isolation + timeouts only. That is fine for a local practice app; do not expose it to the public internet as-is.
-- `.env` is committed intentionally — it holds only the local SQLite path and a dev cookie secret.
-
-## Structure
-
-```
-prisma/schema.prisma        # User, Problem, TestCase, Submission
-prisma/seed.ts              # loads src/data/problems into the DB
-src/data/problems/          # problem content + machine-verified test cases
-src/lib/types.ts            # shared contracts (judge, API, seed shapes)
-src/lib/judge/              # child-process judge (JS + Python harnesses)
-src/app/api/                # REST routes: problems (list/detail/create), run, submit, auth
-src/app/problems/           # list page, [slug] workspace, new (authoring form)
-src/components/             # navbar, auth, problem list, workspace + create UI
-```
+**Run only code you trust.** The [judge](src/lib/judge/) launches local
+child processes with time limits. They can still access host resources.
+Keep the server private and avoid running other people's submissions on
+your workstation. The app needs a separate isolation boundary before
+multi-user hosting.

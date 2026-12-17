@@ -18,3 +18,12 @@ prisma/dev.db-journal
 *.pem
 npm-debug.log*
 *.tsbuildinfo
+
+# Local development files
+.eslintcache
+.env
+.env.*
+!.env.example
+!.env.sample
+/prisma/*.db
+/prisma/*.db-journal
