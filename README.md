@@ -1,16 +1,19 @@
-# FableCode · A local coding practice desk
+# FableCode · Why a passing sample can still fail
 
-Write a solution in JavaScript or Python, run visible cases, then submit
-against the full suite. The same workspace lets you design a problem and
-check a reference solution against your own examples.
+Here is a tempting shortcut for **Two Sum**. Check each adjacent pair and return its indices if the sum matches. Try it in the JavaScript or Python editor.
 
-For a first exercise, open **Two Sum**. The pair `[2, 7]` totals 9 in
-`[2, 7, 11, 15]`. The expected return value is `[0, 1]` because the caller
-needs indices. Try the duplicate case `[3, 3]` next. Both numbers
-have the same value, but the answer still needs two distinct positions.
-See [the original tests](src/data/problems/batch1.ts).
+| Step | Case from the [seed data](src/data/problems/batch1.ts) | What the shortcut tells you |
+| --- | --- | --- |
+| **Run** | `[2, 7, 11, 15]` with target `9` | Indices `[0, 1]` work. |
+| **Run** | `[3, 2, 4]` and `[3, 3]`, both with target `6` | The other two visible examples also happen to use neighbors. |
+| **Submit** | `[-1, -2, -3, -4, -5]` with target `-8` | The correct indices are `[2, 4]`. The adjacent-pair shortcut misses them. |
 
-## Set up a private practice instance
+That gap is why I would use **Run** while editing and **Submit** to challenge an assumption. Run covers three samples for this problem. Submit checks all ten and saves a verdict in the submission history. A useful next attempt is to remember the positions of previously seen values.
+
+**Local use only.** The [judge](src/lib/judge/) launches child processes with time limits. They retain access to host resources. Run only trusted code on a private instance. Multi-user hosting requires separate isolation.
+
+<details>
+<summary>Set up a private practice instance with Node.js and SQLite</summary>
 
 Use Node.js 20+ and make `python3` available for the Python judge. From a
 fresh clone, create a local `.env` from [.env.example](.env.example).
@@ -31,12 +34,9 @@ before signing in again. Signing needs at least 32 bytes. Do not commit
 `.env`. [Seeding](prisma/seed.ts) replaces test cases for matching slugs
 in the selected database, so use a disposable local SQLite database.
 
-## What the two buttons do
+</details>
 
-| Action | Cases | Result |
-| --- | --- | --- |
-| Run | Visible samples | Feedback while editing |
-| Submit | Full suite | Verdict and submission history |
+## Practice and authoring
 
 The [seed batches](src/data/problems/) cover 15 problems with 157 cases.
 The judge supports exact, unordered and floating-point comparisons.
@@ -51,14 +51,6 @@ Sign in to track progress or visit `/problems/new` to write a problem.
 Authoring requires 3 to 30 cases and a reference run. The [identifier
 rules](src/lib/identifiers.ts) are shared across both languages.
 
-## Boundaries and checks
-
 Next.js serves the UI and [API routes](src/app/api/). Prisma maps the
 [SQLite schema](prisma/schema.prisma). Use `npm run typecheck` to check
 the TypeScript project separately from the judge.
-
-**Run only code you trust.** The [judge](src/lib/judge/) launches local
-child processes with time limits. They can still access host resources.
-Keep the server private and avoid running other people's submissions on
-your workstation. The app needs a separate isolation boundary before
-multi-user hosting.
